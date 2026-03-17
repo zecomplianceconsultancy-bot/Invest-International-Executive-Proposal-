@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMLR Implementation Advisory — Apex Compliance Consultancy</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=DM+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* ── LIGHT (default) ── */
+:root{
+  --bg:#f5f7fa;--bg2:#ffffff;--bg3:#e8ecf2;
+  --accent:#1a65d6;--accent2:#2b7de9;--accent3:#134da8;
+  --accentB:#d97706;--accentC:#059669;
+  --text:#0c1220;--muted:#6b7a8d;--subtle:#a8b4c2;
+  --card:rgba(255,255,255,.95);--card-h:rgba(255,255,255,1);
+  --brd:rgba(26,101,214,.1);--brd-h:rgba(26,101,214,.22);
+  --red:#d63031;--amber:#d97706;--green:#059669;
+  --glow1:rgba(26,101,214,.04);--glow2:rgba(214,48,49,.02);
+  --particle:26,80,180;--particleA:.05;
+  --shadow:rgba(12,18,32,.04);--shadow-h:rgba(12,18,32,.08);
+  --nav-bg:#0f1b2d;
+  --ease:cubic-bezier(.25,.46,.45,.94);
+}
+
+/* ── DARK ── */
+body.dark{
+  --bg:#080e1a;--bg2:#0c1628;--bg3:#101e36;
+  --accent:#c9a84c;--accent2:#e2c46a;--accent3:#a07c2e;
+  --text:#d0dce8;--muted:#7088a8;--subtle:#3a506e;
+  --card:rgba(12,22,40,.82);--card-h:rgba(201,168,76,.04);
+  --brd:rgba(201,168,76,.1);--brd-h:rgba(201,168,76,.3);
+  --red:#e05040;--amber:#d4a030;--green:#4caf6a;
+  --glow1:rgba(201,168,76,.02);--glow2:rgba(30,60,120,.03);
+  --particle:201,168,76;--particleA:.1;
+  --shadow:rgba(0,0,0,.2);--shadow-h:rgba(0,0,0,.35);
+  --nav-bg:rgba(8,14,26,.94);
+}
+
+html{scroll-behavior:smooth;font-size:15px}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased;transition:background .5s,color .4s}
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity .5s}
+
+/* ── NAV ── */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 3rem;height:54px;display:flex;align-items:center;justify-content:space-between;background:var(--nav-bg);backdrop-filter:blur(20px);border-bottom:1px solid var(--brd);transform:translateY(-100%);animation:navIn .5s .2s forwards;transition:background .4s,border-color .4s}
+.nav-brand{font-family:'Fraunces',serif;font-size:.92rem;color:var(--accent);letter-spacing:.02em}
+body:not(.dark) .nav-brand{color:#fff}
+body:not(.dark) .nav-mid a{color:var(--subtle)}
+body:not(.dark) .nav-mid a:hover,body:not(.dark) .nav-mid a.on{color:#fff;background:rgba(255,255,255,.06);border-color:transparent}
+body:not(.dark) .theme-label{color:var(--subtle)}
+body:not(.dark) .theme-toggle{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2)}
+body:not(.dark) .theme-toggle::after{background:var(--accent2)}
+.nav-mid{display:flex;gap:3px}
+.nav-mid a{padding:5px 13px;font-size:.54rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);text-decoration:none;border:1px solid transparent;transition:all .25s;border-radius:6px}
+.nav-mid a:hover,.nav-mid a.on{color:var(--accent);border-color:var(--brd);background:rgba(154,123,60,.05)}
+.nav-right{display:flex;align-items:center;gap:10px}
+.theme-toggle{width:36px;height:20px;border-radius:10px;background:var(--brd);border:1px solid var(--brd-h);cursor:pointer;position:relative;transition:all .3s}
+.theme-toggle::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--accent);transition:all .3s}
+body.dark .theme-toggle::after{left:18px}
+.theme-label{font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+@keyframes navIn{to{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ── MODERN COLOR ACCENTS ── */
+.stag::before{background:var(--accent)}
+.acc-num{border-color:var(--accent)}
+.acc-item.open .acc-num{background:var(--accent);border-color:transparent}
+.dc::after{background:linear-gradient(90deg,var(--accent),var(--accentB))}
+.stat{border:1px solid var(--brd);border-radius:10px}
+.stat:nth-child(1){border-top:3px solid var(--accent)}
+.stat:nth-child(2){border-top:3px solid var(--red)}
+.stat:nth-child(3){border-top:3px solid var(--green)}
+.stat:nth-child(4){border-top:3px solid var(--amber)}
+.stat:hover{box-shadow:0 6px 24px var(--shadow-h);transform:translateY(-2px)}
+.hero-tag{background:rgba(26,101,214,.05);border-color:var(--brd-h)}
+/* Accordion left color accents */
+.acc-item:nth-child(4n+1) .acc-inner{border-left:3px solid var(--accent);padding-left:52px}
+.acc-item:nth-child(4n+2) .acc-inner{border-left:3px solid var(--red);padding-left:52px}
+.acc-item:nth-child(4n+3) .acc-inner{border-left:3px solid var(--green);padding-left:52px}
+.acc-item:nth-child(4n) .acc-inner{border-left:3px solid var(--amber);padding-left:52px}
+body.dark .stag::before{background:var(--accent)}
+body.dark .acc-num{border-color:var(--accent)}
+body.dark .acc-item.open .acc-num{background:var(--accent);border-color:var(--accent)}
+body.dark .dc::after{background:var(--accent)}
+body.dark .stat{border-top:2px solid var(--brd)}
+body.dark .hero-tag{background:transparent}
+body.dark .acc-item:nth-child(n) .acc-inner{border-left-color:var(--accent)}
+
+
+/* ── WRAP ── */
+.wrap{max-width:940px;margin:0 auto;padding:0 32px;position:relative;z-index:1}
+section{padding:68px 0}
+
+/* ── REVEAL ── */
+.rv{opacity:0;transform:translateY(20px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.d1{transition-delay:.06s}.d2{transition-delay:.12s}.d3{transition-delay:.18s}.d4{transition-delay:.24s}
+.d5{transition-delay:.3s}.d6{transition-delay:.36s}.d7{transition-delay:.42s}.d8{transition-delay:.48s}
+.d9{transition-delay:.54s}.d10{transition-delay:.6s}.d11{transition-delay:.66s}.d12{transition-delay:.72s}
+
+/* ── HERO ── */
+.hero{padding-top:108px}
+.hero-tag{display:inline-flex;align-items:center;gap:10px;padding:6px 18px;border:1px solid var(--brd-h);font-size:.5rem;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:20px;border-radius:6px;opacity:0;animation:fu .7s .4s forwards}
+.hero h1{font-family:'Fraunces',serif;font-size:clamp(1.9rem,4.5vw,2.8rem);color:var(--text);line-height:1.1;opacity:0;animation:fu .8s .5s forwards}
+.hero h1 em{color:var(--accent);font-style:italic}
+.hero-sub{font-size:.84rem;color:var(--muted);line-height:1.8;max-width:660px;margin-top:14px;opacity:0;animation:fu .8s .7s forwards}
+.hero-sub strong{color:var(--text)}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ── STATS ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:32px;opacity:0;animation:fu .8s .9s forwards}
+.stat{background:var(--card);border:1px solid var(--brd);padding:18px 12px;text-align:center;border-radius:10px;transition:all .3s;box-shadow:0 1px 8px var(--shadow)}
+.stat:hover{border-color:var(--brd-h);transform:translateY(-3px);box-shadow:0 8px 24px var(--shadow-h)}
+.stat-n{font-family:'Fraunces',serif;font-size:1.25rem;color:var(--accent)}
+.stat-l{font-size:.48rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:3px;font-weight:600}
+
+/* ── SECTION ── */
+.stag{font-size:.5rem;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.stag::before{content:'';width:20px;height:2px;background:var(--accent);border-radius:1px}
+.sh{font-family:'Fraunces',serif;font-size:1.55rem;color:var(--text);margin-bottom:6px}
+.sh em{color:var(--accent);font-style:italic}
+.ss{font-size:.8rem;color:var(--muted);line-height:1.75;max-width:680px}
+.ss strong{color:var(--text)}
+
+/* ── MANDATE ── */
+.mandate{background:var(--card);border:1px solid var(--brd);border-left:4px solid var(--accent);border-radius:10px;padding:24px 28px;border-radius:8px;box-shadow:0 2px 12px var(--shadow);transition:all .3s}
+.mandate h3{font-family:'Fraunces',serif;font-size:.95rem;color:var(--text);margin-bottom:8px}
+.mandate p{font-size:.78rem;color:var(--muted);line-height:1.8}
+.mandate strong{color:var(--text)}
+
+/* ═══ ACCORDION ═══ */
+.acc{margin-top:24px}
+.acc-item{border:1px solid var(--brd);margin-bottom:5px;overflow:hidden;border-radius:8px;transition:all .3s;box-shadow:0 1px 6px var(--shadow)}
+.acc-item:hover{border-color:var(--brd-h)}
+.acc-item.open{border-color:var(--brd-h);box-shadow:0 4px 18px var(--shadow-h)}
+.acc-head{padding:13px 18px;display:flex;align-items:center;gap:11px;cursor:pointer;background:var(--card);transition:all .25s;user-select:none}
+.acc-head:hover{background:var(--card-h)}
+.acc-item.open .acc-head{background:var(--card-h)}
+.acc-num{width:26px;height:26px;border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.55rem;color:var(--accent);flex-shrink:0;border-radius:8px;transition:all .3s}
+.acc-item.open .acc-num{background:var(--accent);color:var(--bg)}
+.acc-title{flex:1;font-size:.76rem;font-weight:700;color:var(--text);letter-spacing:.01em}
+.acc-badge{font-size:.44rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800;padding:2px 8px;border-radius:6px;flex-shrink:0}
+.acc-badge.c{color:var(--red);border:1px solid rgba(214,48,49,.15);background:rgba(214,48,49,.06);border-radius:6px}
+.acc-badge.r{color:var(--amber);border:1px solid rgba(217,119,6,.15);background:rgba(217,119,6,.06);border-radius:6px}
+.acc-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.acc-dot.red{background:var(--red);box-shadow:0 0 5px rgba(196,48,32,.35)}
+.acc-dot.amber{background:var(--amber);box-shadow:0 0 5px rgba(184,122,24,.35)}
+.acc-chev{width:16px;height:16px;flex-shrink:0;transition:transform .3s var(--ease);color:var(--accent);opacity:.4}
+.acc-item.open .acc-chev{transform:rotate(180deg);opacity:1}
+.acc-body{max-height:0;overflow:hidden;transition:max-height .4s var(--ease)}
+.acc-inner{padding:4px 18px 18px 55px;border-top:1px solid var(--brd)}
+.acc-inner p{font-size:.74rem;color:var(--muted);line-height:1.8}
+.acc-inner strong{color:var(--text)}
+.acc-inner .hl{color:var(--text);font-weight:700;background:rgba(26,101,214,.06);padding:0 3px;border-radius:2px}
+body.dark .acc-inner .hl{color:var(--accent2);background:transparent}
+
+/* ── COVERAGE ── */
+.cov{display:flex;align-items:center;gap:28px;padding:22px 26px;background:var(--card);border:1px solid var(--brd);border-radius:10px;margin-top:24px;box-shadow:0 2px 12px var(--shadow);transition:all .3s}
+.ring-w{position:relative;width:90px;height:90px;flex-shrink:0}
+.ring-w svg{transform:rotate(-90deg)}
+.r-bg{fill:none;stroke:var(--brd);stroke-width:6}
+.r-a{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;stroke-dasharray:226.2;stroke-dashoffset:226.2;transition:stroke-dashoffset 1.5s ease}
+.r-b{fill:none;stroke:var(--subtle);stroke-width:4;stroke-linecap:round;stroke-dasharray:195.0;stroke-dashoffset:195.0;transition:stroke-dashoffset 1.3s ease .3s}
+.ring-w.go .r-a{stroke-dashoffset:0}
+.ring-w.go .r-b{stroke-dashoffset:114}
+.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-n{font-family:'Fraunces',serif;font-size:1.2rem;color:var(--accent)}
+.ring-l{font-size:.42rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.cov-txt h3{font-family:'Fraunces',serif;font-size:.9rem;color:var(--text)}
+.cov-txt h3 span{color:var(--accent)}
+.cov-txt p{font-size:.74rem;color:var(--muted);line-height:1.7;margin-top:4px}
+
+/* ═══ DIAGNOSTIC EXPANDABLE ═══ */
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.dc{background:var(--card);border:1px solid var(--brd);padding:18px 16px;cursor:pointer;border-radius:10px;position:relative;overflow:hidden;transition:all .3s;box-shadow:0 1px 6px var(--shadow)}
+.dc:hover{border-color:var(--brd-h);transform:translateY(-2px);box-shadow:0 8px 24px var(--shadow-h)}
+.dc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent);transform:scaleX(0);transition:transform .3s;transform-origin:left}
+.dc:hover::after,.dc.open::after{transform:scaleX(1)}
+.dc-n{font-family:'Fraunces',serif;font-size:1.1rem;color:var(--accent);margin-bottom:5px;opacity:.4}
+.dc-q{font-size:.74rem;font-weight:700;color:var(--text);line-height:1.5;margin-bottom:6px}
+.dc-pre{font-size:.66rem;color:var(--muted);line-height:1.5}
+.dc-tap{font-size:.48rem;color:var(--subtle);margin-top:6px;font-weight:600;letter-spacing:.08em;transition:color .3s}
+.dc:hover .dc-tap{color:var(--accent)}
+.dc-ex{max-height:0;overflow:hidden;transition:max-height .4s var(--ease)}
+.dc.open .dc-ex{max-height:350px}
+.dc-det{padding-top:10px;border-top:1px solid var(--brd);margin-top:8px;font-size:.7rem;color:var(--muted);line-height:1.7}
+.dc-det strong{color:var(--text)}
+.dc-tag{display:inline-block;margin-top:6px;padding:2px 8px;font-size:.44rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;border:1px solid var(--brd-h);color:var(--accent);border-radius:6px}
+
+/* ── COMPARE ── */
+.cmp-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+.cmp-col{padding:20px 18px;border-radius:10px;transition:all .3s}
+.cmp-col.l{background:rgba(196,48,32,.04);border:1px solid rgba(196,48,32,.1)}
+.cmp-col.r{background:rgba(42,122,64,.04);border:1px solid rgba(42,122,64,.1)}
+body.dark .cmp-col.l{background:rgba(224,80,64,.04);border-color:rgba(224,80,64,.12)}
+body.dark .cmp-col.r{background:rgba(76,175,106,.04);border-color:rgba(76,175,106,.12)}
+.cmp-h{font-family:'Fraunces',serif;font-size:1rem;margin-bottom:8px}
+.cmp-col.l .cmp-h{color:var(--red)}
+.cmp-col.r .cmp-h{color:var(--green)}
+.cmp-i{font-size:.68rem;color:var(--muted);padding:3px 0}
+.cmp-col.r .cmp-i{color:var(--text);font-weight:600}
+.cmp-note{font-size:.58rem;font-style:italic;color:var(--muted);margin-top:6px}
+
+/* ── ENFORCE ── */
+.enf{border-left:2px solid var(--brd-h);padding:12px 20px;margin-top:22px;border-radius:0 4px 4px 0}
+.enf p{font-size:.7rem;color:var(--muted);line-height:1.75}
+.enf strong{color:var(--text)}
+
+/* ═══ OPTIONS ═══ */
+.oc{border:1px solid var(--brd);margin-bottom:8px;overflow:hidden;border-radius:10px;transition:all .3s;box-shadow:0 1px 6px var(--shadow)}
+.oc:hover{border-color:var(--brd-h)}
+.oc.open{box-shadow:0 4px 18px var(--shadow-h)}
+.oc.pri{border-color:var(--brd-h)}
+.oc-h{padding:14px 20px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:background .25s}
+.oc.pri .oc-h{background:rgba(154,123,60,.04)}
+body.dark .oc.pri .oc-h{background:rgba(201,168,76,.04)}
+.oc-badge{padding:3px 10px;font-size:.46rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;border-radius:6px}
+.oc-badge.rec{background:var(--accent);color:var(--bg)}
+.oc-badge.min{background:var(--bg3);color:var(--muted)}
+.oc-name{flex:1;font-family:'Fraunces',serif;font-size:.88rem;color:var(--text)}
+.oc-chev{width:16px;height:16px;flex-shrink:0;transition:transform .3s var(--ease);color:var(--accent);opacity:.4}
+.oc.open .oc-chev{transform:rotate(180deg);opacity:1}
+.oc-body{max-height:0;overflow:hidden;transition:max-height .45s var(--ease)}
+.oc-in{padding:4px 20px 20px}
+.oc-in p{font-size:.74rem;color:var(--muted);line-height:1.75;margin-bottom:10px}
+.oc-in strong{color:var(--text)}
+.dr{display:grid;grid-template-columns:30px 1fr auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--brd);align-items:baseline}
+.dr-n{font-family:'Fraunces',serif;font-size:.8rem;color:var(--subtle)}
+.dr-t{font-size:.68rem;font-weight:600;color:var(--text)}
+.dr-d{font-size:.64rem;color:var(--muted)}
+.dr-s{font-size:.52rem;font-weight:700;color:var(--green);letter-spacing:.08em}
+.ob-g{display:grid;grid-template-columns:160px 1fr;gap:16px;margin-top:10px}
+.ob-n{font-family:'Fraunces',serif;font-size:1.3rem;color:var(--text)}
+.ob-l{font-size:.46rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;font-weight:600}
+.ob-i{font-size:.68rem;color:var(--muted);line-height:1.7}
+.ob-i strong{color:var(--text)}
+.ob-nt{font-size:.6rem;font-style:italic;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--brd)}
+
+/* ── TIMELINE ── */
+.tl{display:flex;gap:6px;margin-top:22px}
+.tl-s{flex:1;padding:14px 10px;text-align:center;background:var(--card);border:1px solid var(--brd);border-radius:10px;transition:all .3s;box-shadow:0 1px 6px var(--shadow)}
+.tl-s:hover{transform:translateY(-2px);box-shadow:0 6px 18px var(--shadow-h)}
+.tl-s.hot{border-top:3px solid var(--amber)}
+.tl-s.crit{border-top:3px solid var(--red)}
+.tl-d{font-size:.64rem;font-weight:700;color:var(--accent)}
+.tl-s.crit .tl-d{color:var(--red)}
+.tl-t{font-size:.6rem;font-weight:600;color:var(--text);margin-top:2px}
+.tl-desc{font-size:.5rem;color:var(--muted);margin-top:2px}
+
+/* ── CONTACT ── */
+.contact{background:var(--card);border:1px solid var(--brd);padding:24px 28px;text-align:center;border-radius:10px;margin-top:32px;box-shadow:0 2px 12px var(--shadow);transition:all .3s}
+
+/* ── DOWNLOAD BAND ── */
+.dl-band{margin-top:36px;padding:28px 32px;background:var(--card);border:1px solid var(--brd);border-radius:10px;text-align:center;position:relative;overflow:hidden;box-shadow:0 2px 12px var(--shadow)}
+.dl-band::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accentB,var(--amber)),var(--accentC,var(--green)),var(--accent))}
+.dl-band h3{font-family:'Fraunces',serif;font-size:1rem;color:var(--text);margin-bottom:4px}
+.dl-band h3 em{color:var(--accent);font-style:italic}
+.dl-band p{font-size:.7rem;color:var(--muted);max-width:460px;margin:0 auto 18px;line-height:1.6}
+.dl-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 30px;background:var(--accent);border:none;color:#fff;font-family:'DM Sans','Outfit',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;border-radius:8px;transition:all .3s;box-shadow:0 4px 16px rgba(26,101,214,.2)}
+.dl-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(26,101,214,.3)}
+.dl-btn svg{width:14px;height:14px;fill:currentColor}
+.dl-btn.preparing{opacity:.6;pointer-events:none}
+body.dark .dl-btn{background:var(--accent);color:var(--bg);box-shadow:0 4px 16px rgba(201,168,76,.2)}
+body.dark .dl-btn:hover{box-shadow:0 8px 28px rgba(201,168,76,.35)}
+/* Print header injected by JS */
+.print-header{display:none}
+@media print{.dl-band{display:none!important}.print-header{display:flex!important;justify-content:space-between;align-items:center;padding:8px 0 10px;border-bottom:2px solid #1a65d6;margin-bottom:4px}}
+.contact h3{font-family:'Fraunces',serif;font-size:.95rem;color:var(--accent);margin-bottom:5px}
+.contact p{font-size:.68rem;color:var(--muted);line-height:1.6}
+.contact a{color:var(--accent);text-decoration:none;font-weight:700}
+.ftr{text-align:center;padding:18px 0;border-top:1px solid var(--brd);margin-top:28px}
+.ftr p{font-size:.48rem;color:var(--subtle)}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--brd-h);border-radius:6px}
+@media(max-width:768px){.wrap{padding:0 16px}.nav{padding:0 16px}.stats,.dg,.cmp-row{grid-template-columns:1fr}.tl{flex-direction:column}.ob-g{grid-template-columns:1fr}.acc-inner{padding-left:18px}}
+
+/* ── PRINT STYLES ── */
+@media print{
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  body{background:#fff!important;font-size:13px!important;color:#0c1220!important}
+  #bgCanvas{display:none!important}
+  .nav{display:none!important}
+  .dl-band{display:none!important}
+  .print-header{display:flex!important;justify-content:space-between;align-items:center;padding:8px 0 10px;border-bottom:2px solid #1a65d6;margin-bottom:4px}
+  .wrap{max-width:100%!important;padding:0 8px!important}
+  section{padding:12px 0!important}
+  .hero{padding-top:6px!important}
+  .hero h1{font-size:1.6rem!important}
+  .hero-sub{font-size:.76rem!important}
+  .stats{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-top:14px!important}
+  .stat{padding:10px 6px!important;border-radius:6px!important}
+  .stat-n{font-size:1rem!important}
+  .mandate{padding:14px 18px!important}
+  .sh{font-size:1.15rem!important}
+  .stag{margin-bottom:5px!important}
+  .ss{font-size:.7rem!important}
+  .acc-item{margin-bottom:2px!important;border-radius:4px!important}
+  .acc-head{padding:7px 12px!important}
+  .acc-body{max-height:none!important;overflow:visible!important}
+  .acc-inner{padding:2px 12px 8px 44px!important}
+  .acc-inner p{font-size:.66rem!important;line-height:1.6!important}
+  .cov{padding:12px 16px!important;margin-top:10px!important}
+  .cov .ring-w{width:70px!important;height:70px!important}
+  .cov .ring-w svg{width:70px!important;height:70px!important}
+  .dg{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}
+  .dc{padding:10px 10px!important;border-radius:4px!important}
+  .dc-ex{max-height:none!important;overflow:visible!important}
+  .cmp-row{display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px!important}
+  .cmp-col{padding:12px 12px!important;border-radius:4px!important}
+  .enf{padding:6px 12px!important;margin-top:8px!important}
+  .oc{border-radius:4px!important;margin-bottom:4px!important}
+  .oc-body{max-height:none!important;overflow:visible!important}
+  .oc-in{padding:2px 14px 10px!important}
+  .oc-in p{font-size:.68rem!important}
+  .dr{padding:3px 0!important}
+  .ob-g{display:grid!important;grid-template-columns:140px 1fr!important;gap:10px!important}
+  .tl{display:flex!important;flex-direction:row!important;gap:3px!important}
+  .tl-s{flex:1!important;padding:10px 6px!important;border-radius:4px!important}
+  .contact{padding:12px 16px!important;margin-top:12px!important;border-radius:4px!important}
+  .ftr{padding:6px 0!important;margin-top:8px!important}
+  .rv{opacity:1!important;transform:none!important}
+  .hero-tag,.hero h1,.hero-sub,.stats{opacity:1!important;transform:none!important;animation:none!important}
+  .theme-toggle,.theme-label,.nav-mid,.acc-chev,.oc-chev,.dc-tap{display:none!important}
+  /* Color badges for print */
+  .acc-badge.c{background:rgba(214,48,49,.08)!important;border-color:rgba(214,48,49,.2)!important}
+  .acc-badge.r{background:rgba(217,119,6,.08)!important;border-color:rgba(217,119,6,.2)!important}
+  .acc-dot.red{background:#d63031!important}
+  .acc-dot.amber{background:#d97706!important}
+  .acc-item.open .acc-num{background:#1a65d6!important;color:#fff!important}
+  .hl{background:rgba(26,101,214,.06)!important}
+  .stat{border:1px solid #e8ecf2!important}
+  .stat:nth-child(1){border-top:3px solid #1a65d6!important}
+  .stat:nth-child(2){border-top:3px solid #d63031!important}
+  .stat:nth-child(3){border-top:3px solid #059669!important}
+  .stat:nth-child(4){border-top:3px solid #d97706!important}
+  /* Accordion left borders for print */
+  .acc-item:nth-child(4n+1) .acc-inner{border-left:3px solid #1a65d6!important}
+  .acc-item:nth-child(4n+2) .acc-inner{border-left:3px solid #d63031!important}
+  .acc-item:nth-child(4n+3) .acc-inner{border-left:3px solid #059669!important}
+  .acc-item:nth-child(4n) .acc-inner{border-left:3px solid #d97706!important}
+}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-brand">Apex Compliance Consultancy</div>
+  <div class="nav-mid"><a href="#context">Context</a><a href="#domains">12 Domains</a><a href="#diagnostic">Diagnostic</a><a href="#options">Options</a><a href="#timeline">Timeline</a><a href="#supervision">Supervision</a></div>
+  <div class="nav-right"><span class="theme-label">Light</span><div class="theme-toggle" onclick="toggleTheme()"></div><span class="theme-label">Dark</span></div>
+</nav>
+
+<div class="print-header"><div style="font-family:Fraunces,serif;font-size:.85rem;font-weight:700;color:#0f1b2d">Apex Compliance Consultancy</div><div style="font-size:.55rem;color:#6b7a8d;letter-spacing:.08em">AMLR Executive Summary · Invest International B.V. · March 2026</div></div>
+
+<div class="wrap">
+
+<section class="hero" id="context">
+  <div class="hero-tag">AMLR Implementation — Executive Summary</div>
+  <h1>AMLR Readiness:<br><em>The Case for Structured Action Now</em></h1>
+  <p class="hero-sub"><strong>EU Regulation 2024/1624 takes direct effect on 10 July 2027.</strong> With 15 months to the application date, a new supervisory relationship under AFM, and a planned merger with Invest-NL requiring a unified compliance framework, the timing and sequencing of AMLR implementation matters.</p>
+  <div class="stats">
+    <div class="stat"><div class="stat-n">10 Jul 2027</div><div class="stat-l">Hard Deadline</div></div>
+    <div class="stat"><div class="stat-n">15 months</div><div class="stat-l">Time Remaining</div></div>
+    <div class="stat"><div class="stat-n">AMLA RTS</div><div class="stat-l">In Consultation</div></div>
+    <div class="stat"><div class="stat-n">Merger</div><div class="stat-l">Framework Alignment Critical</div></div>
+  </div>
+</section>
+
+<section><div class="mandate rv"><h3>The Mandate Paradox</h3><p><strong>Invest International was created to operate where commercial risk appetite does not reach.</strong> That mandate — frontier markets, sovereign entities, state-owned enterprises, projects in jurisdictions with limited registry infrastructure — is precisely what makes AMLR compliance more demanding here than at any comparable Dutch institution.</p><p style="margin-top:8px"><strong>What supervisors will look for is not whether a policy exists — but whether there is a documented Target Operating Model, a defined risk taxonomy, an evidenced control framework, and a programme owner who can demonstrate that every obligation has been translated into operational practice.</strong></p><p style="margin-top:8px;font-style:italic"><em style="color:var(--muted)">Institutions that approach AMLR as a framework calibration challenge — not a document update — are the ones that pass examination with confidence.</em></p></div></section>
+
+<section id="domains"><div class="rv"><div class="stag">12 Supervisory Domains</div><div class="sh">What AMLR Implementation <em>Actually Requires</em></div><p class="ss">Every domain below is a supervisory examination area. <strong>Click any domain to see what AFM will expect.</strong></p></div>
+<div class="acc">
+<div class="acc-item rv d1"><div class="acc-head"><span class="acc-num">01</span><span class="acc-title">Governance & Target Operating Model</span><span class="acc-badge c">Critical</span><span class="acc-dot red"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>Named AMLR programme owner with Board-level mandate — <strong class="hl">not shared with other responsibilities</strong>. A documented <strong class="hl">Target Operating Model (TOM)</strong> showing exactly how AML/CFT operates across all three lines of defence — who does what, where decisions are made, and how information flows. <strong class="hl">RACI matrix for every compliance process.</strong> Committee governance with terms of reference. Escalation framework with <strong class="hl">defined trigger criteria, response timescales, and Board reporting cadence</strong>. Without a TOM, there is no framework — only a collection of unconnected policies.</p></div></div></div>
+<div class="acc-item rv d2"><div class="acc-head"><span class="acc-num">02</span><span class="acc-title">SIRA / BWRA & Risk Appetite</span><span class="acc-badge c">Critical</span><span class="acc-dot red"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>SIRA transposed to AMLR-mandated <strong class="hl">BWRA with documented scoring methodology</strong>. RAS quantifying tolerance for DFI-specific risks and structural PEP/SOE exposure. <strong class="hl">CRA with documented risk factors, weighting rationale, and periodic recalibration</strong> — not retrofitted from commercial banking. A <strong class="hl">defined risk taxonomy</strong> that classifies every inherent and residual risk by category, severity, and control adequacy — providing the structural foundation for CDD triggers, TM scenario design, and supervisory reporting.</p></div></div></div>
+<div class="acc-item rv d3"><div class="acc-head"><span class="acc-num">03</span><span class="acc-title">KYC Policy & Procedure Suite</span><span class="acc-badge r">Review</span><span class="acc-dot amber"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>L1/L2/L3 document suite transposed to AMLR. DFI provisions for SOE, structural PEP, project vehicles, correspondent relationships, emerging market UBO. <strong class="hl">Four-eyes evidenced in workflow.</strong> Deviation process with senior sign-off and rationale.</p></div></div></div>
+<div class="acc-item rv d4"><div class="acc-head"><span class="acc-num">04</span><span class="acc-title">CDD / EDD Framework</span><span class="acc-badge r">Review</span><span class="acc-dot amber"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>CDD triggers aligned to AMLR Articles 20–35. EDD matrix for high-risk countries, PEP, complex ownership, SOEs. UBO verification for jurisdictions without registries. SoW/SoF with DFI calibration. <strong class="hl">Risk-event triggered reviews, not only calendar-based.</strong></p></div></div></div>
+<div class="acc-item rv d5"><div class="acc-head"><span class="acc-num">05</span><span class="acc-title">Transaction Monitoring</span><span class="acc-badge c">Critical</span><span class="acc-dot red"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>TM calibrated for DFI-specific transaction profiles — <strong class="hl">not inherited from a generic vendor configuration</strong>. A documented <strong class="hl">scenario library with typology mapping and a structured risk taxonomy</strong> — categorising every monitored risk by type, severity, and counterparty relevance. <strong class="hl">Alert triage taxonomy</strong> with defined classification criteria, escalation rules, and disposition standards that analysts must follow consistently. Threshold calibration methodology with <strong class="hl">evidenced basis for every parameter — not inherited defaults</strong>. <strong>Periodic scenario injection testing</strong>: known patterns deliberately run through the system to confirm detection. <strong class="hl">Annual scenario review and adaptation</strong> — scenarios must be reassessed at least annually against evolving global risk landscape, geopolitical developments, emerging typologies, and sector-specific threats relevant to development finance. Documented rationale for every scenario retained, added, or retired. Auditable <strong class="hl">effectiveness testing programme</strong>: detection rate analysis, false positive ratio monitoring, scenario coverage assessment against the institutional risk profile, and <strong class="hl">documented independent model validation</strong>. Tuning log with change history and approval trail. <strong class="hl">This is the single area where most institutions discover the largest gap between what they believe they have and what they can evidence.</strong></p></div></div></div>
+<div class="acc-item rv d6"><div class="acc-head"><span class="acc-num">06</span><span class="acc-title">UTR / FIU-NL Reporting</span><span class="acc-badge c">Critical</span><span class="acc-dot red"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>Filing aligned to Wwft Bijlage. <strong class="hl">Genuine vs defensive filing framework.</strong> Documented <strong class="hl">non-filing rationale</strong>. Legacy exposure assessment for first-time filers. <strong>Quality review. Trend analysis of filing patterns.</strong></p></div></div></div>
+<div class="acc-item rv d7"><div class="acc-head"><span class="acc-num">07</span><span class="acc-title">PEP & Adverse Media Screening</span><span class="acc-badge r">Review</span><span class="acc-dot amber"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p><strong class="hl">Tiered PEP risk assessment.</strong> Adverse media with <strong>source hierarchy, language coverage, relevance criteria</strong>. Monitoring frequency with <strong class="hl">documented rationale for intervals</strong>. Alert escalation with response timescales.</p></div></div></div>
+<div class="acc-item rv d8"><div class="acc-head"><span class="acc-num">08</span><span class="acc-title">Sanctions & Screening</span><span class="acc-badge r">Review</span><span class="acc-dot amber"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>EU, UN, OFAC, UK screening. <strong class="hl">Retroactive screening on list updates.</strong> <strong class="hl">Fuzzy logic calibration with documented match-score thresholds.</strong> SPV methodology. Asset freeze procedures. <strong>Validation testing with documented results.</strong></p></div></div></div>
+<div class="acc-item rv d9"><div class="acc-head"><span class="acc-num">09</span><span class="acc-title">Training & Competency</span><span class="acc-badge c">Critical</span><span class="acc-dot red"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p><strong class="hl">Competency testing — understanding, not attendance.</strong> Role-specific for DFI complexity. Refresher linked to RTS cycle. Board awareness including <strong class="hl">personal liability exposure</strong>.</p></div></div></div>
+<div class="acc-item rv d10"><div class="acc-head"><span class="acc-num">10</span><span class="acc-title">Exit Procedure & De-Risking</span><span class="acc-badge r">Review</span><span class="acc-dot amber"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>Exit procedure with <strong class="hl">defined triggers and governance approval</strong>. Anti-blanket de-risking. <strong>UTR assessment at exit.</strong> Re-KYC with <strong class="hl">documented sampling methodology</strong>.</p></div></div></div>
+<div class="acc-item rv d11"><div class="acc-head"><span class="acc-num">11</span><span class="acc-title">QA & Effectiveness Testing</span><span class="acc-badge c">Critical</span><span class="acc-dot red"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p><strong class="hl">Statistical sampling basis.</strong> Analyst benchmarking. <strong>Full framework testing, not individual controls.</strong> Root-cause analysis. <strong class="hl">Regulatory evidence base supervisors will request at examination.</strong></p></div></div></div>
+<div class="acc-item rv d12"><div class="acc-head"><span class="acc-num">12</span><span class="acc-title">Regulatory Watch & RTS Integration</span><span class="acc-badge c">Critical</span><span class="acc-dot red"></span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p><strong class="hl">Impact assessment per publication.</strong> Documented response decisions with rationale. Policy revision integration. <strong>Board reporting on regulatory pipeline and readiness.</strong></p></div></div></div>
+</div>
+<div class="cov rv" id="covSec"><div class="ring-w" id="covRing"><svg viewBox="0 0 90 90" width="90" height="90"><circle class="r-bg" cx="45" cy="45" r="36"/><circle class="r-a" cx="45" cy="45" r="36"/><circle class="r-b" cx="45" cy="45" r="31"/></svg><div class="ring-c"><div class="ring-n">5/12</div><div class="ring-l">Option B</div></div></div><div class="cov-txt"><h3>Option B covers 5 of 12 supervisory domains. <span>Option A covers all of them.</span></h3><p>Every domain is an examination area. AFM will assess whether each is documented, operationalised, tested, and evidenced.</p></div></div>
+</section>
+
+<section id="diagnostic"><div class="rv"><div class="stag">Diagnostic</div><div class="sh">Four Questions <em>to Consider</em></div><p class="ss">The confidence — or hesitation — with which these can be answered is itself a measure of readiness. <strong>Click to expand.</strong></p></div>
+<div class="dg">
+<div class="dc rv d1" onclick="this.classList.toggle('open')"><div class="dc-n">01</div><div class="dc-q">Is your CDD/EDD calibrated for the scrutiny supervisors apply proportionately to your risk exposure?</div><div class="dc-pre">Are EDD triggers designed for SOE and structural PEP as a norm?</div><div class="dc-tap">Click to expand ↓</div><div class="dc-ex"><div class="dc-det">UBO verification documented for no-registry jurisdictions? <strong>Deviation process with senior sign-off?</strong> Reviews <strong>triggered by risk events, or only calendar dates?</strong></div><div class="dc-tag">CDD/EDD Calibration</div></div></div>
+<div class="dc rv d2" onclick="this.classList.toggle('open')"><div class="dc-n">02</div><div class="dc-q">Is there a structured process to track EBA guidelines and assess their impact before finalisation?</div><div class="dc-pre">EBA consultation activity in AML/CFT is substantive and directly relevant.</div><div class="dc-tap">Click to expand ↓</div><div class="dc-ex"><div class="dc-det">Recent DFI-relevant consultations include: <strong>ML/TF risk factors for correspondent-style relationships</strong>, beneficial ownership in third-country contexts, innovative CDD solutions. Is anyone tracking and documenting the response?</div><div class="dc-tag">Regulatory Horizon</div></div></div>
+<div class="dc rv d3" onclick="this.classList.toggle('open')"><div class="dc-n">03</div><div class="dc-q">Can you demonstrate TM is fit for a DFI — and independently effectiveness-tested?</div><div class="dc-pre">TM systems calibrated for commercial banking routinely fail for DFI profiles.</div><div class="dc-tap">Click to expand ↓</div><div class="dc-ex"><div class="dc-det">Scenarios with <strong>risk taxonomy</strong>? Thresholds calibrated or inherited? <strong>Scenario injection testing?</strong> Closed-alert sampling? False positive monitoring? <strong>Model validation? Tuning log?</strong> And critically: <strong>when were your scenarios last reviewed against the current global risk landscape</strong> — evolving sanctions regimes, emerging typologies, sector-specific DFI threats? Supervisors expect annual adaptation, not a static library.</div><div class="dc-tag">Transaction Monitoring</div></div></div>
+<div class="dc rv d4" onclick="this.classList.toggle('open')"><div class="dc-n">04</div><div class="dc-q">Who has a dedicated AMLR mandate — not one of five responsibilities?</div><div class="dc-pre">Distributed ownership is the most consistent finding in Dutch AML enforcement.</div><div class="dc-tap">Click to expand ↓</div><div class="dc-ex"><div class="dc-det">AMLR requires a person who <strong>owns the gap register, tracks the calendar, coordinates stakeholders, maintains Board visibility</strong>. Audit confirms — it does not replace programme ownership.</div><div class="dc-tag">Programme Ownership</div></div></div>
+</div>
+<div class="cmp-row rv"><div class="cmp-col l"><div class="cmp-h">"Aware"</div><div class="cmp-i">— Knows AMLR exists. Assumes framework is close enough.</div><div class="cmp-i">— No governed programme.</div><div class="cmp-note">Most Dutch institutions are here.</div></div><div class="cmp-col r"><div class="cmp-h">"Ready"</div><div class="cmp-i">— Named programme owner. Gap register against AMLR.</div><div class="cmp-i">— EBA tracked. Board visibility. Framework embedded.</div><div class="cmp-note">Far fewer. These pass examination.</div></div></div>
+<div class="enf rv"><p><strong>ING (2018, EUR 775M)</strong> and <strong>ABN AMRO (2021, EUR 480M)</strong>: the gap was between what compliance identified and what management converted into a governed programme.</p></div>
+</section>
+
+<section id="options"><div class="rv"><div class="stag">Engagement Options</div><div class="sh">Two Paths <em>Forward</em></div><p class="ss"><strong>Click each to expand.</strong></p></div>
+<div class="oc pri open rv" id="oA"><div class="oc-h" onclick="togO('oA')"><span class="oc-badge rec">Strongly Recommended</span><span class="oc-name">Option A — Dedicated Implementation & Programme Manager</span><svg class="oc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="oc-body" style="max-height:500px"><div class="oc-in"><p><strong>The approach with the strongest track record.</strong> Every institution that has navigated a major AML transition has used a dedicated person — monitoring, translating, and ensuring the framework is embedded before examination.</p>
+<div class="dr"><span class="dr-n">01</span><span><span class="dr-t">Review of Existing Gap Assessment</span><br><span class="dr-d">What is complete, what requires strengthening, where gaps remain.</span></span><span class="dr-s">Included</span></div>
+<div class="dr"><span class="dr-n">02</span><span><span class="dr-t">Gap Analysis & Risk Assessment</span><br><span class="dr-d">WWFT vs AMLR mapping. Risk-rated gap register, DFI benchmarking.</span></span><span class="dr-s">Included</span></div>
+<div class="dr"><span class="dr-n">03</span><span><span class="dr-t">KYC Policy Transposition</span><br><span class="dr-d">AMLR-compliant policy — SOE, structural PEP, EM UBO, sanctions.</span></span><span class="dr-s">Included</span></div>
+<div class="dr"><span class="dr-n">04</span><span><span class="dr-t">KYC Procedure (Standard & Public)</span><br><span class="dr-d">Internal and counterparty-facing, aligned to AMLR standards.</span></span><span class="dr-s">Included</span></div>
+<div class="dr"><span class="dr-n">05</span><span><span class="dr-t">Programme Oversight & Board Reporting</span><br><span class="dr-d">RTS monitoring, stakeholder coordination, Board-level reporting.</span></span><span class="dr-s">Included</span></div>
+<div class="dr"><span class="dr-n">06</span><span><span class="dr-t">Training & Operational Embedding</span><br><span class="dr-d">Staff training, competency framework. Defensible under examination.</span></span><span class="dr-s">Included</span></div>
+</div></div></div>
+<div class="oc rv" id="oB"><div class="oc-h" onclick="togO('oB')"><span class="oc-badge min">Fixed Price</span><span class="oc-name">Option B — Minimum Scoped Delivery</span><svg class="oc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="oc-body"><div class="oc-in"><p style="font-style:italic;font-size:.68rem">Fixed price · EUR 22,000 max · 120 hours max · 5 deliverables · AMLR changes only</p>
+<div class="ob-g"><div><div class="ob-n">EUR 22,000</div><div class="ob-l">Maximum fee</div><div class="ob-n">120 hours</div><div class="ob-l">Maximum hours</div><p style="font-size:.6rem;color:var(--muted);margin-top:8px"><strong style="color:var(--text)">Scope protection:</strong> Jointly agreed scope document.</p></div><div class="ob-i"><strong>✓ Review of Existing Gap Assessment</strong> — calibrated baseline<br><strong>✓ Gap Analysis</strong> — WWFT vs AMLR mapping<br><strong>✓ Updated AML Policy</strong> — AMLR-driven changes only<br><strong>✓ KYC Procedure (General)</strong> — revised CDD/EDD triggers<br><strong>✓ KYC Procedure (Public)</strong> — aligned to revised procedure<div class="ob-nt">Not included: Training, programme oversight, Board reporting, RTS monitoring.</div></div></div>
+</div></div></div>
+</section>
+
+<section id="timeline"><div class="rv"><div class="stag">Regulatory Milestones</div><div class="sh">AMLR <em>Timeline</em></div></div>
+<div class="tl rv"><div class="tl-s"><div class="tl-d">Q1 2026</div><div class="tl-t">Now</div><div class="tl-desc">Optimal window</div></div><div class="tl-s hot"><div class="tl-d">Q2–Q4 2026</div><div class="tl-t">AMLA RTS — First Wave</div><div class="tl-desc">CDD/EDD, PEP/SOE, TM standards</div></div><div class="tl-s crit"><div class="tl-d">10 Jul 2027</div><div class="tl-t">AMLR Application</div><div class="tl-desc">No grace period</div></div><div class="tl-s crit"><div class="tl-d">Post-AMLR</div><div class="tl-t">Invest-NL Merger</div><div class="tl-desc">AMLR-ready framework essential for harmonisation</div></div></div>
+</section>
+
+<div class="dl-band rv">
+  <h3>Download This <em>Proposal</em></h3>
+  <p>Save a PDF version of this executive summary for internal circulation, board preparation, or budget approval.</p>
+  <button class="dl-btn" id="dlBtn" onclick="downloadPDF()">
+    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="12" y1="15" x2="12" y2="3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+    Download PDF
+  </button>
+</div>
+
+<!-- ═══ SUPERVISORY EXPECTATIONS ═══ -->
+<section id="supervision">
+  <div class="rv"><div class="stag">What Comes Next</div>
+  <div class="sh">Entering a <em>Supervisory Relationship</em></div>
+  <p class="ss">Under AMLR, Invest International will become a supervised obliged entity for the first time. This section provides a professional assessment of what that supervisory relationship is likely to entail — and why preparation now determines the tone for years to come.</p></div>
+
+  <!-- Legal basis accordion -->
+  <div class="acc" style="margin-top:20px">
+    <div class="acc-item rv d1"><div class="acc-head"><span class="acc-num" style="font-size:.45rem;width:22px;height:22px">§</span><span class="acc-title">Legal Basis — Why Invest International Becomes a Supervised Entity</span><span class="acc-badge c" style="background:rgba(26,101,214,.08);color:var(--accent);border-color:rgba(26,101,214,.2)">AMLR</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>Under <strong class="hl">EU Regulation 2024/1624 (AMLR), Article 3(2)</strong>, financial institutions as defined in <strong class="hl">Article 2(1)(6) AMLR</strong> are classified as obliged entities — subject to the full suite of AML/CFT obligations. Invest International, as an institution performing financial activities within the meaning of the Regulation, falls within this scope. <strong class="hl">Directive (EU) 2024/1640 (AMLD6), Articles 36–49</strong> requires each Member State to designate competent authorities for AML/CFT supervision of all obliged entities. In the Netherlands, this supervisory competence for financial institutions of Invest International's type is anticipated to rest with <strong>AFM (Autoriteit Financiële Markten)</strong>. For entities not selected for direct AMLA supervision — which applies to Invest International — <strong class="hl">AML/CFT supervision remains at national level</strong> under the competent authority designated pursuant to AMLD6, with AMLA exercising indirect oversight through harmonised standards, periodic assessments, and convergence measures (Regulation (EU) 2024/1620, Articles 5 and 11).</p></div></div></div>
+
+    <div class="acc-item rv d2"><div class="acc-head"><span class="acc-num" style="font-size:.45rem;width:22px;height:22px">01</span><span class="acc-title">AFM Supervisory Methodology — What to Expect</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>AFM applies a <strong class="hl">risk-based, data-driven, and result-oriented</strong> supervisory approach (AFM Strategy 2023–2026; AFM Agenda 2026). In the AML/CFT domain, this means AFM will: assess the <strong>inherent risk profile</strong> of Invest International based on its activities, counterparties, geographies, and products; determine <strong>supervisory intensity</strong> proportionate to that risk profile — a DFI with structural PEP/SOE exposure and emerging market concentration will attract elevated attention; conduct <strong>both off-site monitoring and on-site examinations</strong>; and apply <strong>thematic reviews</strong> across supervised entities to benchmark compliance quality. AFM's 2026 Agenda explicitly signals a <strong class="hl">strengthened approach to financial crime</strong>, with specific focus on combating money laundering and active cooperation with AMLA on new standards.</p></div></div></div>
+
+    <div class="acc-item rv d3"><div class="acc-head"><span class="acc-num" style="font-size:.45rem;width:22px;height:22px">02</span><span class="acc-title">The First Examination — Setting the Tone</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>The initial supervisory engagement typically involves: <strong class="hl">registration and notification</strong> — formal acknowledgement as an obliged entity under AMLR; a <strong>risk profile assessment</strong> by AFM to determine supervisory classification and examination cadence; and an <strong class="hl">initial examination</strong> that tests the quality and operational embedding of the compliance framework. Supervisors assess not just whether policies exist, but whether there is <strong>a documented Target Operating Model, an evidenced BWRA, a functioning control framework, and trained staff who can demonstrate understanding of their obligations</strong>. For an institution entering a supervisory relationship for the first time, this initial examination sets the baseline for all future interactions. A framework that is incomplete, unembedded, or evidently produced under time pressure creates a supervisory dynamic that is difficult to reverse.</p></div></div></div>
+
+    <div class="acc-item rv d4"><div class="acc-head"><span class="acc-num" style="font-size:.45rem;width:22px;height:22px">03</span><span class="acc-title">Ongoing Supervisory Expectations</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>Once the supervisory relationship is established, Invest International can expect: <strong class="hl">periodic reporting obligations</strong> — structured submissions on risk assessments, compliance programme status, and material changes; <strong>off-site monitoring</strong> through data analysis and risk indicators; <strong>follow-up examinations</strong> to assess progress on findings from initial reviews; participation in <strong class="hl">thematic reviews</strong> where AFM examines specific topics across multiple institutions simultaneously; and potential <strong>request for ad-hoc information</strong> in response to emerging risks, geopolitical developments, or sector-specific concerns. Non-compliance can result in <strong class="hl">administrative measures, periodic penalty payments, and pecuniary sanctions</strong> — under AMLD6, the maximum thresholds have been increased to EUR 10 million or 10% of total annual turnover for serious, repeated, or systematic breaches.</p></div></div></div>
+
+    <div class="acc-item rv d1"><div class="acc-head"><span class="acc-num" style="font-size:.45rem;width:22px;height:22px">04</span><span class="acc-title">AMLA's Indirect Role — Convergence and Harmonisation</span><svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div><div class="acc-body"><div class="acc-inner"><p>Although Invest International will not fall under AMLA's direct supervision, AMLA's indirect supervisory mandate affects all obliged entities. AMLA will: issue <strong class="hl">binding Regulatory Technical Standards (RTS) and Implementing Technical Standards (ITS)</strong> that AFM must enforce; conduct <strong>periodic assessments of national supervisors</strong> — including AFM — evaluating the quality and consistency of their supervision; and publish <strong class="hl">guidelines and recommendations</strong> that shape supervisory expectations across all Member States. This means the standard against which Invest International will be assessed is not just AFM's current interpretation — it is a <strong>harmonised European standard</strong> that will progressively tighten as AMLA's convergence programme matures through 2028 and beyond.</p></div></div></div>
+  </div>
+
+  <div style="margin-top:22px;padding:18px 22px;background:var(--card);border:1px solid var(--brd);border-left:4px solid var(--accent);border-radius:10px" class="rv">
+    <p style="font-size:.78rem;color:var(--muted);line-height:1.75"><strong style="color:var(--text)">The practical implication:</strong> Invest International has a narrow window to build its AMLR framework before it is examined — and the quality of that framework at first examination will define the supervisory relationship for years. Institutions that present a managed, intentional programme receive a fundamentally different supervisory conversation than those that present a reactive one. <strong style="color:var(--text)">This is the core value proposition of starting now.</strong></p>
+  </div>
+</section>
+
+<div class="contact rv"><h3>Zack ElMoussaoui</h3><p><em>Senior Financial Economic Crime & Compliance Consultant · 17+ Years</em><br>Rabobank · ING · FMO · LeasePlan · Ayvens · Société Générale<br><br>Apex Compliance Consultancy · ZE Compliance Development & Consultancy<br><a href="mailto:info@compliancedevelopmentconsultancy.com">info@compliancedevelopmentconsultancy.com</a></p></div>
+<div class="ftr"><p>Confidential — Prepared for Invest International B.V. · March 2026 · © 2026 Apex Compliance Consultancy</p>
+<p style="margin-top:10px;font-size:.38rem;color:rgba(107,130,168,.3);line-height:1.6;max-width:740px;margin-left:auto;margin-right:auto;text-align:justify"><strong style="color:rgba(107,130,168,.4)">Juridische disclaimer:</strong> Dit document is uitsluitend opgesteld ten behoeve van informatieve doeleinden en vormt geen juridisch, fiscaal of andersoortig professioneel advies. Aan de inhoud van dit document kunnen geen rechten worden ontleend. Hoewel bij de samenstelling van dit document de grootst mogelijke zorgvuldigheid is betracht, aanvaardt Apex Compliance Consultancy (handelend onder ZE Compliance Development & Consultancy) geen aansprakelijkheid voor eventuele onjuistheden, onvolledigheden of de gevolgen van handelen op basis van de informatie in dit document. De hierin opgenomen beschrijvingen van het toezichtkader, de toezichtmethodiek en de verwachtingen van toezichthouders berusten op een professionele inschatting op basis van openbaar beschikbare bronnen en praktijkervaring, en vormen geen garantie ten aanzien van het daadwerkelijke optreden van de AFM, DNB, AMLA of enige andere bevoegde autoriteit. Ontvangers worden geadviseerd om onafhankelijk juridisch advies in te winnen alvorens beslissingen te nemen op basis van de inhoud van dit document. De toepasselijkheid van specifieke wettelijke bepalingen, waaronder Verordening (EU) 2024/1624 (AMLR), Richtlijn (EU) 2024/1640 (AMLD6) en Verordening (EU) 2024/1620 (AMLA-Verordening), op de specifieke situatie van de ontvanger dient separaat te worden beoordeeld. Dit document is vertrouwelijk en uitsluitend bestemd voor de geadresseerde.</p></div>
+</div>
+
+<script>
+// ── THEME TOGGLE ──
+function toggleTheme(){document.body.classList.toggle('dark')}
+
+// ── DOWNLOAD PDF ──
+function downloadPDF(){
+  const btn=document.getElementById('dlBtn');
+  btn.classList.add('preparing');
+  btn.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" style="animation:spin 1s linear infinite"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="50" stroke-dashoffset="15"/></svg> Preparing…';
+  
+  // Store current states
+  const openAccItems=document.querySelectorAll('.acc-item.open');
+  const openDiags=document.querySelectorAll('.dc.open');
+  const openOpts=document.querySelectorAll('.oc.open');
+  const wasDark=document.body.classList.contains('dark');
+  
+  // Switch to light for print
+  document.body.classList.remove('dark');
+  
+  // Open all accordions
+  document.querySelectorAll('.acc-item').forEach(i=>{
+    i.classList.add('open');
+    const b=i.querySelector('.acc-body');
+    if(b){b.style.maxHeight='none';b.style.overflow='visible'}
+  });
+  document.querySelectorAll('.dc').forEach(d=>{
+    d.classList.add('open');
+    const ex=d.querySelector('.dc-ex');
+    if(ex){ex.style.maxHeight='none';ex.style.overflow='visible'}
+  });
+  document.querySelectorAll('.oc').forEach(c=>{
+    c.classList.add('open');
+    const b=c.querySelector('.oc-body');
+    if(b){b.style.maxHeight='none';b.style.overflow='visible'}
+  });
+  
+  // Force all reveals visible
+  document.querySelectorAll('.rv').forEach(el=>{el.classList.add('in');el.style.opacity='1';el.style.transform='none'});
+  document.querySelectorAll('.hero-tag,.hero h1,.hero-sub,.stats').forEach(el=>{el.style.opacity='1';el.style.transform='none';el.style.animation='none'});
+  
+  // Force coverage ring
+  const ring=document.getElementById('covRing');
+  if(ring)ring.classList.add('go');
+  
+  // Force grids inline for print
+  const stats=document.querySelector('.stats');
+  if(stats){stats.style.display='grid';stats.style.gridTemplateColumns='repeat(4,1fr)'}
+  document.querySelectorAll('.dg').forEach(g=>{g.style.display='grid';g.style.gridTemplateColumns='1fr 1fr'});
+  document.querySelectorAll('.cmp-row').forEach(g=>{g.style.display='grid';g.style.gridTemplateColumns='1fr 1fr'});
+  document.querySelectorAll('.tl').forEach(t=>{t.style.display='flex';t.style.flexDirection='row'});
+  document.querySelectorAll('.ob-g').forEach(g=>{g.style.display='grid';g.style.gridTemplateColumns='140px 1fr'});
+  
+  // Print after a brief delay to let layout settle
+  setTimeout(()=>{
+    window.print();
+    
+    // Restore everything after print dialog closes
+    setTimeout(()=>{
+      // Restore dark mode if it was on
+      if(wasDark)document.body.classList.add('dark');
+      
+      // Close all accordions
+      document.querySelectorAll('.acc-item').forEach(i=>{
+        i.classList.remove('open');
+        const b=i.querySelector('.acc-body');
+        if(b){b.style.maxHeight='';b.style.overflow=''}
+      });
+      document.querySelectorAll('.dc').forEach(d=>{
+        d.classList.remove('open');
+        const ex=d.querySelector('.dc-ex');
+        if(ex){ex.style.maxHeight='';ex.style.overflow=''}
+      });
+      document.querySelectorAll('.oc').forEach(c=>{
+        c.classList.remove('open');
+        const b=c.querySelector('.oc-body');
+        if(b){b.style.maxHeight='';b.style.overflow=''}
+      });
+      
+      // Re-open ones that were originally open
+      openAccItems.forEach(i=>{
+        i.classList.add('open');
+        const b=i.querySelector('.acc-body');
+        if(b)b.style.maxHeight=b.scrollHeight+'px';
+      });
+      openOpts.forEach(c=>{
+        c.classList.add('open');
+        const b=c.querySelector('.oc-body');
+        if(b)b.style.maxHeight=b.scrollHeight+'px';
+      });
+      openDiags.forEach(d=>d.classList.add('open'));
+      
+      // Remove forced inline styles
+      [stats,...document.querySelectorAll('.dg,.cmp-row,.tl,.ob-g')].filter(Boolean).forEach(el=>{
+        el.style.display='';el.style.gridTemplateColumns='';el.style.flexDirection='';
+      });
+      document.querySelectorAll('.rv,.hero-tag,.hero h1,.hero-sub,.stats').forEach(el=>{
+        el.style.opacity='';el.style.transform='';el.style.animation='';
+      });
+      
+      // Restore button
+      btn.classList.remove('preparing');
+      btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="12" y1="15" x2="12" y2="3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg> Download PDF';
+    },500);
+  },400);
+}
+
+// ── ACCORDION ──
+document.querySelectorAll('.acc-head').forEach(h=>{h.addEventListener('click',()=>{const i=h.parentElement,b=i.querySelector('.acc-body'),o=i.classList.contains('open');i.closest('.acc').querySelectorAll('.acc-item').forEach(x=>{x.classList.remove('open');x.querySelector('.acc-body').style.maxHeight='0'});if(!o){i.classList.add('open');b.style.maxHeight=b.scrollHeight+'px'}})});
+
+// ── OPTION TOGGLE ──
+function togO(id){const c=document.getElementById(id),b=c.querySelector('.oc-body'),o=c.classList.contains('open');document.querySelectorAll('.oc').forEach(x=>{x.classList.remove('open');x.querySelector('.oc-body').style.maxHeight='0'});if(!o){c.classList.add('open');b.style.maxHeight=b.scrollHeight+'px'}}
+
+// ── SCROLL REVEAL ──
+const io=new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('in')})},{threshold:.05,rootMargin:'0px 0px -14px 0px'});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+
+// ── COVERAGE RING ──
+const ro=new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('go')})},{threshold:.3});
+const rr=document.getElementById('covRing');if(rr)ro.observe(rr);
+
+// ── ACTIVE NAV ──
+const ss=document.querySelectorAll('section[id]'),nl=document.querySelectorAll('.nav-mid a');
+addEventListener('scroll',()=>{let c='';ss.forEach(s=>{if(scrollY>=s.offsetTop-90)c=s.id});nl.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+c))});
+
+// ── ANIMATED BACKGROUND — ENHANCED ──
+(()=>{
+  const cv=document.getElementById('bgCanvas');if(!cv)return;
+  const ctx=cv.getContext('2d');let W,H,f=0;
+  const resize=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};
+  resize();addEventListener('resize',resize);
+
+  const TERMS='AMLR CDD EDD KYC UBO PEP SOE SIRA BWRA RAS TOM TM UTR FIU QA RTS ITS AMLA EBA DNB AFM WWFT CFT STR SAR'.split(' ');
+
+  // Matrix columns — more visible
+  const colW=32,cols=Math.ceil(innerWidth/colW);
+  const drops=Array.from({length:cols},()=>({y:Math.random()*-innerHeight*1.5,speed:Math.random()*.5+.2,opacity:Math.random()*.12+.04}));
+
+  // Large animated gradient blobs — bigger, brighter
+  const blobs=[
+    {x:.15,y:.1,r:.4,phase:0,speed:.0005,c:[26,101,214]},
+    {x:.8,y:.45,r:.35,phase:2,speed:.0004,c:[214,48,49]},
+    {x:.4,y:.85,r:.3,phase:4,speed:.0003,c:[5,150,105]},
+    {x:.9,y:.18,r:.25,phase:1.5,speed:.0006,c:[217,119,6]},
+    {x:.5,y:.4,r:.2,phase:3,speed:.0007,c:[26,80,180]},
+  ];
+
+  // Floating geometric shapes — bigger, more visible
+  const shapes=Array.from({length:18},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.07,vy:(Math.random()-.5)*.055,sz:Math.random()*35+18,rot:Math.random()*Math.PI*2,rv:(Math.random()-.5)*.003,type:Math.floor(Math.random()*4),o:Math.random()*.06+.025}));
+
+  // Particle network — more nodes, stronger
+  const N=60,pts=Array.from({length:N},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.14,vy:(Math.random()-.5)*.14,r:Math.random()*1.2+.4,p:Math.random()*Math.PI*2}));
+
+  // Pulse rings — expanding circles
+  const pulses=[];
+  const addPulse=()=>{if(pulses.length<6)pulses.push({x:Math.random()*W,y:Math.random()*H,r:0,maxR:180+Math.random()*140,opacity:.1+Math.random()*.06,speed:.8+Math.random()*.6})};
+  setInterval(addPulse,2000);addPulse();
+
+  // Flowing wave mesh
+  const waveNodes=[];
+  const wRows=8,wCols=Math.ceil(innerWidth/80)+2;
+  for(let r=0;r<wRows;r++)for(let c=0;c<wCols;c++)waveNodes.push({bx:c*80-40,by:r*(innerHeight/(wRows-1)),phase:Math.random()*Math.PI*2});
+
+  let sy=0,mx=W/2,my=H/2;
+  addEventListener('scroll',()=>{sy=scrollY},{passive:true});
+  addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+  const dk=()=>document.body.classList.contains('dark');
+
+  const draw=()=>{
+    f++;ctx.clearRect(0,0,W,H);
+    const dark=dk();
+    const pc=dark?'201,168,76':'26,80,170';
+    const pc2=dark?'100,150,200':'180,50,50';
+    const pc3=dark?'160,130,60':'5,140,100';
+    const pa=dark?.14:.16;
+
+    // ── Layer 0: Compliance matrix rain ──
+    ctx.font='10px "IBM Plex Mono",monospace';
+    drops.forEach((d,i)=>{
+      const term=TERMS[(f+i*7)%TERMS.length];
+      const x=i*colW+4;
+      ctx.fillStyle=dark?`rgba(201,168,76,${d.opacity*1.5})`:`rgba(26,101,214,${d.opacity*2.5})`;
+      ctx.fillText(term,x,d.y);
+      ctx.fillStyle=dark?`rgba(201,168,76,${d.opacity*.4})`:`rgba(214,48,49,${d.opacity*.5})`;
+      ctx.fillText(TERMS[(f+i*3)%TERMS.length],x,d.y-24);
+      ctx.fillStyle=dark?`rgba(60,100,160,${d.opacity*.2})`:`rgba(5,150,105,${d.opacity*.35})`;
+      ctx.fillText(TERMS[(f+i*11)%TERMS.length],x,d.y-48);
+      ctx.fillStyle=dark?`rgba(100,80,40,${d.opacity*.1})`:`rgba(217,119,6,${d.opacity*.25})`;
+      ctx.fillText(TERMS[(f+i*5)%TERMS.length],x,d.y-72);
+      d.y+=d.speed;
+      if(d.y>H+80){d.y=Math.random()*-100;d.opacity=Math.random()*.12+.035}
+    });
+
+    // ── Layer 1: Gradient blobs ──
+    blobs.forEach(b=>{
+      b.phase+=b.speed;
+      const bx=W*(b.x+Math.sin(b.phase)*.07)-sy*(.007+b.speed*7);
+      const by=H*(b.y+Math.cos(b.phase*.6)*.06);
+      const br=W*b.r*(1+Math.sin(b.phase*.4)*.12);
+      const c=dark?b.c.map(v=>Math.min(255,Math.round(v*1.3))):b.c;
+      const g=ctx.createRadialGradient(bx,by,0,bx,by,br);
+      g.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},${dark?.03:.09})`);
+      g.addColorStop(.5,`rgba(${c[0]},${c[1]},${c[2]},${dark?.012:.045})`);
+      g.addColorStop(1,'transparent');
+      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    });
+
+    // ── Layer 2: Flowing wave mesh ──
+    ctx.strokeStyle=dark?`rgba(201,168,76,.025)`:`rgba(26,101,214,.06)`;
+    ctx.lineWidth=dark?.4:.7;
+    waveNodes.forEach(n=>{n.phase+=.008});
+    for(let r=0;r<wRows;r++){
+      ctx.beginPath();
+      for(let c=0;c<wCols;c++){
+        const n=waveNodes[r*wCols+c];
+        const wx=n.bx+Math.sin(n.phase+f*.003)*18;
+        const wy=n.by+Math.cos(n.phase*.7+f*.004)*14-sy*.05;
+        if(c===0)ctx.moveTo(wx,wy);else ctx.lineTo(wx,wy);
+      }
+      ctx.stroke();
+    }
+    for(let c=0;c<wCols;c++){
+      ctx.beginPath();
+      for(let r=0;r<wRows;r++){
+        const n=waveNodes[r*wCols+c];
+        const wx=n.bx+Math.sin(n.phase+f*.003)*18;
+        const wy=n.by+Math.cos(n.phase*.7+f*.004)*14-sy*.05;
+        if(r===0)ctx.moveTo(wx,wy);else ctx.lineTo(wx,wy);
+      }
+      ctx.stroke();
+    }
+
+    // ── Layer 3: Floating shapes ──
+    shapes.forEach((s,si)=>{
+      s.x+=s.vx;s.y+=s.vy;s.rot+=s.rv;
+      if(s.x<-60)s.x=W+60;if(s.x>W+60)s.x=-60;
+      if(s.y<-60)s.y=H+60;if(s.y>H+60)s.y=-60;
+      ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.rot);
+      const sc=si%3===0?pc:si%3===1?pc2:pc3;
+      ctx.strokeStyle=`rgba(${sc},${dark?s.o:s.o*2.2})`;ctx.lineWidth=dark?.5:.8;
+      const sz=s.sz;
+      if(s.type===0)ctx.strokeRect(-sz/2,-sz/2,sz,sz);
+      else if(s.type===1){ctx.beginPath();ctx.arc(0,0,sz/2,0,Math.PI*2);ctx.stroke()}
+      else if(s.type===2){ctx.beginPath();ctx.moveTo(0,-sz/2);ctx.lineTo(sz/2,sz/2);ctx.lineTo(-sz/2,sz/2);ctx.closePath();ctx.stroke()}
+      else{ctx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k;ctx.lineTo(Math.cos(a)*sz/2,Math.sin(a)*sz/2)}ctx.closePath();ctx.stroke()}
+      ctx.restore();
+    });
+
+    // ── Layer 4: Pulse rings ──
+    for(let i=pulses.length-1;i>=0;i--){
+      const p=pulses[i];
+      p.r+=p.speed;
+      const fade=1-p.r/p.maxR;
+      if(fade<=0){pulses.splice(i,1);continue}
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.strokeStyle=dark?`rgba(201,168,76,${fade*p.opacity})`:`rgba(26,101,214,${fade*p.opacity*2.5})`;
+      ctx.lineWidth=dark?.6:1;ctx.stroke();
+      // Inner ring
+      if(p.r>20){ctx.beginPath();ctx.arc(p.x,p.y,p.r*.6,0,Math.PI*2);
+        ctx.strokeStyle=dark?`rgba(201,168,76,${fade*p.opacity*.4})`:`rgba(26,101,214,${fade*p.opacity*.8})`;
+        ctx.lineWidth=.3;ctx.stroke()}
+    }
+
+    // ── Layer 5: Particle network ──
+    pts.forEach(n=>{n.x+=n.vx;n.y+=n.vy;n.p+=.005;if(n.x<0||n.x>W)n.vx*=-1;if(n.y<0||n.y>H)n.vy*=-1;
+      const dx=mx-n.x,dy=my-n.y,d=Math.hypot(dx,dy);if(d<250){n.vx+=dx*.00003;n.vy+=dy*.00003}});
+    // Network connections
+    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const a=pts[i],b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<130){
+        const al=(1-d/130)*pa;
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle=`rgba(${pc},${al})`;ctx.lineWidth=d<40?(dark?.5:.8):(dark?.18:.3);ctx.stroke();
+        // Midpoint energy dot on close connections
+        if(d<50&&f%3===0){const mx2=(a.x+b.x)/2,my2=(a.y+b.y)/2;
+          ctx.beginPath();ctx.arc(mx2,my2,1,0,Math.PI*2);
+          ctx.fillStyle=`rgba(${pc},${al*(dark?2.5:4)})`;ctx.fill()}
+      }
+    }
+    // Mouse attraction threads
+    pts.forEach(n=>{const d=Math.hypot(mx-n.x,my-n.y);if(d<220){
+      ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(n.x,n.y);
+      ctx.strokeStyle=`rgba(${pc},${(1-d/220)*(pa*1.8)})`;ctx.lineWidth=dark?.35:.55;ctx.stroke()}});
+    // Particle dots with outer glow
+    pts.forEach(n=>{const v=.2+.8*Math.sin(n.p);
+      ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${pc},${v*(pa*(dark?2.8:3.5))})`;ctx.fill();
+      // Outer glow ring
+      if(n.r>.7){ctx.beginPath();ctx.arc(n.x,n.y,n.r*3,0,Math.PI*2);
+        ctx.strokeStyle=`rgba(${pc},${v*(pa*(dark?.5:.9))})`;ctx.lineWidth=dark?.3:.5;ctx.stroke()}
+    });
+    // Mouse cursor glow — larger, more visible
+    const mg=ctx.createRadialGradient(mx,my,0,mx,my,100);
+    mg.addColorStop(0,`rgba(${pc},${dark?.04:.08})`);mg.addColorStop(.5,`rgba(${pc},${dark?.015:.035})`);mg.addColorStop(1,'transparent');
+    ctx.fillStyle=mg;ctx.fillRect(mx-100,my-100,200,200);
+    requestAnimationFrame(draw)};draw();
+})();
+</script>
+</body>
+</html>
